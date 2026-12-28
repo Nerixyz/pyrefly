@@ -37,6 +37,7 @@ use vec1::Vec1;
 
 use crate::lsp::non_wasm::module_helpers::PathRemapper;
 use crate::lsp::non_wasm::module_helpers::module_info_to_uri;
+use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 use crate::state::lsp::DefinitionMetadata;
 use crate::state::lsp::FindPreference;
 use crate::state::lsp::OverriddenMembers;
@@ -255,7 +256,7 @@ pub(crate) fn convert_external_references_to_incoming_calls(
     let mut results = Vec::new();
 
     for (url, ranges) in external_refs {
-        let Ok(path) = url.to_file_path() else {
+        let Ok(path) = uri_to_normalized_file_path(&url) else {
             debug!("Skipping external reference: cannot convert URL to file path: {url}");
             continue;
         };

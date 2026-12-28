@@ -333,6 +333,7 @@ use crate::lsp::non_wasm::module_helpers::ThriftRemapper;
 use crate::lsp::non_wasm::module_helpers::handle_from_module_path;
 use crate::lsp::non_wasm::module_helpers::make_open_handle;
 use crate::lsp::non_wasm::module_helpers::module_info_to_uri;
+use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 use crate::lsp::non_wasm::move_symbol_new_file::move_symbol_to_new_file_code_action;
 use crate::lsp::non_wasm::mru::CompletionMru;
 use crate::lsp::non_wasm::pending_requests::PendingRequests;
@@ -2187,7 +2188,7 @@ impl Server {
     }
 
     fn path_for_uri(&self, uri: &Uri) -> Option<PathBuf> {
-        if let Ok(path) = uri.to_file_path() {
+        if let Ok(path) = uri_to_normalized_file_path(uri) {
             return Some(path);
         }
         if let Some(path) = self.unsaved_file_tracker.path_for_uri(uri) {
@@ -2389,7 +2390,7 @@ impl Server {
                         .collect();
                     let lsp_notebook =
                         LspNotebook::new(ruff_notebook, notebook_document, cell_versions);
-                    let notebook_path = url.to_file_path().unwrap_or_else(|_| {
+                    let notebook_path = uri_to_normalized_file_path(&url).unwrap_or_else(|_| {
                         self.unsaved_file_tracker
                             .ensure_path_for_open(&url, "jupyter")
                     });
@@ -3231,7 +3232,7 @@ impl Server {
         {
             folders
                 .iter()
-                .filter_map(|x| x.uri.to_file_path().ok())
+                .filter_map(|x| uri_to_normalized_file_path(&x.uri).ok())
                 .collect()
         } else {
             Vec::new()
@@ -3383,7 +3384,7 @@ impl Server {
         let path = if let Some(notebook_path) = self.open_notebook_cells.read().get(&uri) {
             Some(notebook_path.clone())
         } else {
-            uri.to_file_path().ok()
+            uri_to_normalized_file_path(&uri).ok()
         };
         let config_root = if let Some(path) = path {
             let config = self.state.config_finder().python_file(
@@ -4561,8 +4562,7 @@ impl Server {
             LspFile::Source { language_id, .. } => (false, language_id.as_ref()),
             LspFile::Notebook(_) => (true, "jupyter"),
         };
-        let path = url
-            .to_file_path()
+        let path = uri_to_normalized_file_path(&url)
             .or_else(|_| {
                 if is_notebook || url.scheme() == "untitled" || url.scheme() == "inmemory" {
                     Ok(self
@@ -7935,8 +7935,7 @@ impl TspInterface for Server {
     }
 
     fn get_python_search_paths(&self, from_url: &Uri) -> Result<Vec<String>, String> {
-        let path = from_url
-            .to_file_path()
+        let path = uri_to_normalized_file_path(from_url)
             .map_err(|_| format!("Cannot convert URI to file path: {from_url}"))?;
         let module_path = ModulePath::filesystem(path);
         let config = self.state.config_finder().python_file(

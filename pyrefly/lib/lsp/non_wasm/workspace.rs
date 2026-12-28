@@ -26,6 +26,7 @@ use pyrefly_util::arc_id::WeakArcId;
 use pyrefly_util::globs::Globs;
 use pyrefly_util::lock::Mutex;
 use pyrefly_util::lock::RwLock;
+use pyrefly_util::normalize_path::NormalizePathOwned;
 use serde::Deserialize;
 use serde_json::Value;
 use starlark_map::small_map::SmallMap;
@@ -38,6 +39,7 @@ use crate::commands::config_finder::ConfigConfigurer;
 use crate::commands::config_finder::ConfigConfigurerWrapper;
 use crate::commands::config_finder::apply_unconfigured_resolver_if_applicable;
 use crate::commands::config_finder::standard_config_finder;
+use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 use crate::state::lsp::DisplayTypeErrors;
 use crate::state::lsp::ImportFormat;
 use crate::state::lsp::InlayHintConfig;
@@ -553,12 +555,12 @@ impl Workspaces {
     pub(crate) fn changed(&self, event: WorkspaceFoldersChangeEvent) {
         let mut workspaces = self.workspaces.write();
         for x in event.removed {
-            if let Ok(path) = x.uri.to_file_path() {
+            if let Ok(path) = uri_to_normalized_file_path(&x.uri) {
                 workspaces.shift_remove(&path);
             }
         }
         for x in event.added {
-            if let Ok(path) = x.uri.to_file_path() {
+            if let Ok(path) = uri_to_normalized_file_path(&x.uri) {
                 workspaces.insert(path, Workspace::new());
             }
         }
@@ -593,9 +595,10 @@ impl Workspaces {
         };
 
         if let Some(python_path) = config.python_path {
+            let python_path = PathBuf::from(python_path).normalize_owned();
             self.update_workspace(scope_uri, |workspace, _| {
                 *modified = true;
-                workspace.client_interpreter = Some(PathBuf::from(python_path));
+                workspace.client_interpreter = Some(python_path);
             });
         }
 
@@ -606,6 +609,10 @@ impl Workspaces {
                 .into_iter()
                 .flatten()
             {
+                let extra_paths = extra_paths
+                    .into_iter()
+                    .map(NormalizePathOwned::normalize_owned)
+                    .collect();
                 self.update_workspace(scope_uri, |workspace, _| {
                     *modified = true;
                     workspace.search_path = Some(extra_paths);
@@ -702,7 +709,7 @@ impl Workspaces {
     ) {
         match scope_uri {
             Some(scope_uri) => {
-                if let Ok(root) = scope_uri.to_file_path()
+                if let Ok(root) = uri_to_normalized_file_path(scope_uri)
                     && let Some(workspace) = self.workspaces.write().get_mut(&root)
                 {
                     update(workspace, Some(&root));
@@ -742,7 +749,8 @@ impl Workspaces {
         scope_uri: &Option<Uri>,
         config_path: PathBuf,
     ) {
-        let workspace_config = (!config_path.as_os_str().is_empty()).then_some(config_path);
+        let workspace_config =
+            (!config_path.as_os_str().is_empty()).then(|| config_path.normalize_owned());
         self.update_workspace(scope_uri, |workspace, root| {
             *modified = true;
             workspace.workspace_config = workspace_config.map(|path| {

@@ -20,6 +20,7 @@ use pyrefly_python::module_name::ModuleNameWithKind;
 use pyrefly_python::module_path::ModulePath;
 use pyrefly_python::module_path::ModulePathDetails;
 use pyrefly_util::absolutize::Absolutize as _;
+use pyrefly_util::normalize_path::NormalizePathOwned;
 
 use crate::lsp::module_helpers::to_real_path;
 use crate::state::state::State;
@@ -30,6 +31,10 @@ use crate::state::state::State;
 pub type PathRemapper = Arc<dyn Fn(&Path) -> Cow<'_, Path> + Send + Sync>;
 
 pub type ThriftRemapper = Arc<dyn Fn(&Location) -> Option<Location> + Send + Sync>;
+
+pub(crate) fn uri_to_normalized_file_path(uri: &Uri) -> Result<PathBuf, ()> {
+    uri.to_file_path().map(NormalizePathOwned::normalize_owned)
+}
 
 pub(crate) fn path_to_uri(path: &Path, remapper: Option<&PathRemapper>) -> Option<Uri> {
     let final_path: PathBuf = match remapper {

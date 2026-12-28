@@ -11,6 +11,8 @@ use std::path::PathBuf;
 
 use notify::EventKind;
 
+#[cfg(not(target_arch = "wasm32"))]
+use crate::normalize_path::NormalizePathOwned as _;
 use crate::stdlib::is_python_stdlib_file;
 
 #[derive(Debug, Clone, Default)]
@@ -43,14 +45,15 @@ impl CategorizedEvents {
         use lsp_types::FileChangeType;
         let mut res = CategorizedEvents::default();
         for event in events {
-            if let Ok(path) = event.uri.to_file_path()
-                && !Self::should_ignore(&path)
-            {
-                match event.kind {
-                    FileChangeType::Created => res.created.push(path),
-                    FileChangeType::Changed => res.modified.push(path),
-                    FileChangeType::Deleted => res.removed.push(path),
-                    _ => res.unknown.push(path),
+            if let Ok(path) = event.uri.to_file_path() {
+                let path = path.normalize_owned();
+                if !Self::should_ignore(&path) {
+                    match event.kind {
+                        FileChangeType::Created => res.created.push(path),
+                        FileChangeType::Changed => res.modified.push(path),
+                        FileChangeType::Deleted => res.removed.push(path),
+                        _ => res.unknown.push(path),
+                    }
                 }
             }
         }

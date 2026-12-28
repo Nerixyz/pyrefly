@@ -18,6 +18,7 @@ use starlark_map::small_map::SmallMap;
 
 use crate::absolutize::Absolutize as _;
 use crate::lock::RwLock;
+use crate::normalize_path::NormalizePath as _;
 
 /// A single filegroup used in an upward search, paired with a predicate on whether
 /// the loaded result should be used or the search should continue. This is especially
@@ -132,6 +133,8 @@ impl<T: Dupe + Debug> UpwardSearch<T> {
 
     /// Given an already-absolute directory, return the value `T` for it, or `None` if there is not one.
     pub fn directory_absolute(&self, dir: &Path) -> Option<T> {
+        let dir = dir.normalize();
+        let dir = dir.as_ref();
         // This function iterates through ancestors 3 times, to ensure we don't hold the lock while doing IO.
         // 1. Find the nearest result in the cache (read lock).
         // 2. Find the nearest config on disk and load it (no lock, doing IO).

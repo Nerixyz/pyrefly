@@ -38,6 +38,7 @@ use crate::lsp::non_wasm::lsp::supports_workspace_edit_resource_ops;
 use crate::lsp::non_wasm::module_helpers::PathRemapper;
 use crate::lsp::non_wasm::module_helpers::module_info_to_uri;
 use crate::lsp::non_wasm::module_helpers::path_to_uri;
+use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 use crate::state::lsp::ImportFormat;
 use crate::state::state::Transaction;
 
@@ -66,7 +67,7 @@ pub(crate) fn move_symbol_to_new_file_code_action(
         return None;
     }
 
-    let path = uri.to_file_path().ok()?;
+    let path = uri_to_normalized_file_path(uri).ok()?;
     let extension = path.extension().and_then(|ext| ext.to_str())?;
     if !PYTHON_EXTENSIONS.contains(&extension) {
         return None;

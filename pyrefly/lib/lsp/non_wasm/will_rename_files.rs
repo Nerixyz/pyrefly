@@ -32,6 +32,7 @@ use tracing::info;
 use crate::lsp::non_wasm::module_helpers::PathRemapper;
 use crate::lsp::non_wasm::module_helpers::handle_from_module_path;
 use crate::lsp::non_wasm::module_helpers::module_info_to_uri;
+use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 use crate::state::state::State;
 use crate::state::state::Transaction;
 
@@ -186,7 +187,7 @@ pub(crate) fn will_rename_files(
         let old_uri = file_rename.old_uri.clone();
         let new_uri = file_rename.new_uri.clone();
 
-        let old_path = match old_uri.to_file_path() {
+        let old_path = match uri_to_normalized_file_path(&old_uri) {
             Ok(path) => path,
             Err(_) => {
                 info!("    Failed to convert old_uri to path");
@@ -194,7 +195,7 @@ pub(crate) fn will_rename_files(
             }
         };
 
-        let new_path = match new_uri.to_file_path() {
+        let new_path = match uri_to_normalized_file_path(&new_uri) {
             Ok(path) => path,
             Err(_) => {
                 info!("    Failed to convert new_uri to path");
