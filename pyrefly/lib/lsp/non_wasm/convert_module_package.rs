@@ -23,7 +23,6 @@ use lsp_types::WorkspaceEdit;
 
 use crate::lsp::non_wasm::lsp::supports_workspace_edit_document_changes;
 use crate::lsp::non_wasm::lsp::supports_workspace_edit_resource_ops;
-use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 
 fn package_dir_is_empty(dir: &Path, init_file: &OsStr) -> bool {
     let entries = match fs::read_dir(dir) {
@@ -47,7 +46,7 @@ pub(crate) fn convert_module_package_code_actions(
     if !supports_workspace_edit_document_changes(capabilities) {
         return None;
     }
-    let path = uri_to_normalized_file_path(uri).ok()?;
+    let path = uri.to_file_path().ok()?;
     let extension = match path.extension().and_then(|ext| ext.to_str()) {
         Some(ext @ "py") | Some(ext @ "pyi") => ext,
         _ => return None,

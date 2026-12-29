@@ -44,7 +44,6 @@ use crate::binding::binding::KeyExport;
 use crate::lsp::non_wasm::lsp::supports_workspace_edit_document_changes;
 use crate::lsp::non_wasm::lsp::supports_workspace_edit_resource_ops;
 use crate::lsp::non_wasm::module_helpers::handle_from_module_path;
-use crate::lsp::non_wasm::module_helpers::uri_to_normalized_file_path;
 use crate::state::lsp::FindPreference;
 use crate::state::state::State;
 use crate::state::state::Transaction;
@@ -65,7 +64,7 @@ pub(crate) fn safe_delete_file_code_actions(
     if !supports_workspace_edit_resource_ops(capabilities, &[ResourceOperationKind::Delete]) {
         return None;
     }
-    let path = uri_to_normalized_file_path(uri).ok()?;
+    let path = uri.to_file_path().ok()?;
     if !path.is_file() {
         return None;
     }

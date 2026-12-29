@@ -11,9 +11,6 @@ use std::path::PathBuf;
 
 use path_absolutize::Absolutize as PathAbsolutize;
 
-use crate::normalize_path::NormalizePath as _;
-use crate::normalize_path::NormalizePathOwned as _;
-
 pub trait Absolutize {
     fn absolutize(&self) -> PathBuf;
     fn absolutize_from(&self, base: &Path) -> PathBuf;
@@ -25,14 +22,14 @@ impl Absolutize for Path {
     /// relative to cwd.
     fn absolutize(&self) -> PathBuf {
         if let Ok(absolutized) = PathAbsolutize::absolutize(self) {
-            return absolutized.normalize().into_owned();
+            return absolutized.into_owned();
         }
 
         let Ok(mut cwd) = std::env::current_dir() else {
-            return self.normalize_owned();
+            return self.to_path_buf();
         };
         cwd.push(self);
-        cwd.normalize_owned()
+        cwd
     }
 
     /// Absolutize the path, removing `..` and `.` components,
@@ -45,14 +42,11 @@ impl Absolutize for Path {
             // The dependency's `absolutize_from` can panic with a relative base
             // when normalization removes every component (for example, `.` from `""`).
             let Ok(base) = PathAbsolutize::absolutize(base) else {
-                return base.join(self).normalize_owned();
+                return base.join(self);
             };
             Cow::Owned(base.into_owned())
         };
-
-        PathAbsolutize::absolutize_from(self, base.as_ref())
-            .normalize()
-            .into_owned()
+        PathAbsolutize::absolutize_from(self, base.as_ref()).into_owned()
     }
 
     /// Compute a relative path from `base` to `self`.
@@ -127,20 +121,5 @@ mod tests {
         assert_eq!(cwd.absolutize_from(&base), cwd);
         let root = cwd.ancestors().last().unwrap();
         assert_eq!(Path::new("../../..").absolutize_from(root), root);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn test_absolutize_windows_drive_letter() {
-        assert_eq!(
-            Path::new(r"c:\workspace\main.py").absolutize().to_str(),
-            Some(r"C:\workspace\main.py"),
-        );
-        assert_eq!(
-            Path::new("main.py")
-                .absolutize_from(Path::new(r"z:\workspace"))
-                .to_str(),
-            Some(r"Z:\workspace\main.py"),
-        );
     }
 }

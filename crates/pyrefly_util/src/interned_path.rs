@@ -6,7 +6,6 @@
  */
 
 use core::fmt;
-use std::borrow::Cow;
 use std::ops::Deref;
 use std::path::Path;
 use std::path::PathBuf;
@@ -18,9 +17,6 @@ use serde::Serialize;
 use serde::Serializer;
 use static_interner::Intern;
 use static_interner::Interner;
-
-use crate::normalize_path::NormalizePath as _;
-use crate::normalize_path::NormalizePathOwned as _;
 
 static PATH_INTERNER: Interner<PathBuf> = Interner::new();
 
@@ -83,27 +79,10 @@ impl fmt::Display for InternedPath {
 
 impl InternedPath {
     pub fn new(path: PathBuf) -> Self {
-        Self(PATH_INTERNER.intern(path.normalize_owned()))
+        Self(PATH_INTERNER.intern(path))
     }
 
     pub fn from_path(path: &Path) -> Self {
-        match path.normalize() {
-            Cow::Borrowed(p) => Self(PATH_INTERNER.intern(PathRef(p))),
-            Cow::Owned(p) => Self(PATH_INTERNER.intern(p)),
-        }
-    }
-}
-
-#[cfg(all(test, windows))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_interned_path_normalizes_windows_drive_letter() {
-        let lower = InternedPath::new(PathBuf::from(r"z:\pyrefly_intern_test\main.py"));
-        let upper = InternedPath::from_path(Path::new(r"Z:\pyrefly_intern_test\main.py"));
-        assert_eq!(lower, upper);
-        assert_eq!(lower.to_str(), Some(r"Z:\pyrefly_intern_test\main.py"));
-        assert_eq!(upper.to_str(), Some(r"Z:\pyrefly_intern_test\main.py"));
+        Self(PATH_INTERNER.intern(PathRef(path)))
     }
 }
