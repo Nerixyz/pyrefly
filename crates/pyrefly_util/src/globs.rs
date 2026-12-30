@@ -233,6 +233,7 @@ impl Glob {
     fn pattern_relative_to_root(root: &Path, pattern: &Pattern) -> Pattern {
         let from_root = Path::new(pattern.as_str())
             .absolutize_from(Path::new(&Pattern::escape(root.to_string_lossy().as_ref())));
+        let from_root = from_root.normalize();
         // the unwrap is okay because the previous `pattern` worked already
         // and the escaped `root` shouldn't realistically fail
         Pattern::new(&from_root.to_string_lossy())
